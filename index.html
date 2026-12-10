@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Demo POS Quán Xôi - Mobile</title>
+  <title>POS Quán Xôi - Bán Mang Về</title>
   <style>
     :root {
       --bg: #f3f4f6;
@@ -15,6 +15,7 @@
       --accent-soft: #fff7ed;
       --border: #e5e7eb;
       --danger: #dc2626;
+      --blue: #1d4ed8;
     }
     * {
       box-sizing: border-box;
@@ -26,7 +27,7 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding-bottom: 96px;
+      padding-bottom: 98px;
     }
     .topbar {
       position: sticky; top: 0; z-index: 20;
@@ -60,16 +61,22 @@
       background: var(--card); border: 1px solid var(--border); border-radius: 14px;
       padding: 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
     }
+    .custom-dish-card {
+      background: #fffbeb; border: 1.5px dashed #f59e0b; border-radius: 14px;
+      padding: 12px; margin-top: 12px;
+    }
     .dish-name { font-size: 16px; font-weight: 800; margin: 0; }
     .dish-cat { font-size: 11px; color: var(--muted); font-weight: 700; }
     .price-pills { display: flex; flex-wrap: wrap; gap: 6px; }
     .price-btn {
-      min-height: 40px; min-width: 52px;
+      min-height: 40px; min-width: 50px;
       border: 1.5px solid #cbd5e1; background: #f9fafb; color: var(--text);
       border-radius: 10px; padding: 8px 10px; font-weight: 800; font-size: 14px;
       cursor: pointer;
     }
     .price-btn:active { background: #dcfce7; border-color: var(--primary); }
+
+    .row-2 { display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px; margin-top: 8px; }
 
     .bottom-bar {
       position: fixed; left: 0; right: 0; bottom: 0; z-index: 25;
@@ -85,7 +92,9 @@
     }
     .btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .btn-primary { background: var(--primary); color: #fff; }
+    .btn-accent { background: var(--accent); color: #fff; }
     .btn-outline { background: #fff; border: 1px solid #cbd5e1; color: var(--text); }
+    .btn-outline.active-pay { background: #dcfce7; border-color: var(--primary); color: var(--primary); }
     .btn-danger { background: #fee2e2; color: var(--danger); }
     .btn-sm { min-height: 36px; padding: 6px 10px; font-size: 12px; border-radius: 9px; }
 
@@ -122,14 +131,32 @@
     .chip.selected { background: #111827; color: #fff; border-color: #111827; }
     .input {
       width: 100%; min-height: 42px; padding: 10px 12px; border: 1px solid #cbd5e1;
-      border-radius: 10px; font-size: 14px; margin-top: 8px; background: #fff;
+      border-radius: 10px; font-size: 14px; background: #fff;
     }
 
     .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
-    @media (min-width: 768px) { .stats-grid { grid-template-columns: repeat(4, 1fr); } }
-    .stat-card { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
-    .stat-title { font-size: 12px; color: var(--muted); }
-    .stat-num { font-size: 18px; font-weight: 900; margin-top: 4px; }
+    @media (min-width: 768px) { .stats-grid { grid-template-columns: repeat(5, 1fr); } }
+    .stat-card {
+      background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 12px;
+      text-align: left;
+    }
+    .stat-card.clickable {
+      border: 1.5px solid #93c5fd; background: #eff6ff; cursor: pointer;
+    }
+    .stat-title { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .stat-num { font-size: 17px; font-weight: 900; margin-top: 4px; }
+    .stat-sub { font-size: 11px; color: var(--blue); font-weight: 700; margin-top: 4px; }
+
+    .detail-box {
+      background: #fff; border: 1.5px solid #93c5fd; border-radius: 12px;
+      padding: 12px; margin-bottom: 14px; display: none;
+    }
+    .detail-box.open { display: block; }
+    .detail-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 0; border-bottom: 1px solid #f1f5f9; font-size: 13px;
+    }
+    .detail-row:last-child { border-bottom: 0; }
 
     .order-card { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
     .badge { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; }
@@ -153,7 +180,7 @@
 </head>
 <body>
   <div class="topbar">
-    <div><strong>QUÁN XÔI POS</strong> <span style="font-size:12px;color:#9ca3af;">• Mobile</span></div>
+    <div><strong>QUÁN XÔI POS</strong> <span style="font-size:12px;color:#86efac;">• Mang về</span></div>
     <div style="display:flex;align-items:center;gap:8px;">
       <span id="shiftBadge" style="font-size:12px;color:#fbbf24;font-weight:700;">Chưa mở ca</span>
       <span class="status-pill"><span class="dot"></span> Online</span>
@@ -169,15 +196,37 @@
   <div id="toast" class="toast"></div>
 
   <div id="view-order" class="container">
-    <input class="input" id="searchInput" placeholder="Tìm nhanh món (xôi mặn, bánh ướt, bún...)" style="margin-top:0;margin-bottom:10px;" />
+    <input class="input" id="searchInput" placeholder="Tìm nhanh món (xôi mặn, bánh ướt, bún...)" style="margin-bottom:10px;" />
     <div class="menu-grid" id="menuGrid"></div>
+
+    <div class="custom-dish-card">
+      <div class="dish-cat" style="color:#b45309;">MÓN PHÁT SINH</div>
+      <h3 class="dish-name" style="margin-top:2px;">Món khác</h3>
+      <div class="row-2">
+        <input class="input" id="customNameInput" placeholder="Tên món (VD: Xôi gấc, Phần đặc biệt...)" />
+        <input class="input" id="customPriceInput" type="number" min="1" step="1" placeholder="Giá (VD: 25 hoặc 25000)" />
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:8px;">
+        <span style="font-size:11px;color:#92400e;">Nhập <b>25</b> tự hiểu <b>25.000đ</b> (hoặc nhập số VNĐ đủ).</span>
+        <button type="button" class="btn btn-accent btn-sm" id="addCustomDishBtn">+ Thêm vào giỏ</button>
+      </div>
+    </div>
   </div>
 
   <div id="view-orders" class="container" style="display:none;">
     <div class="stats-grid" id="statsGrid"></div>
+
+    <div class="detail-box" id="soldItemsDetail">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <strong style="font-size:14px;color:var(--blue);">Chi tiết số lượng từng món đã bán</strong>
+        <button type="button" class="btn btn-outline btn-sm" id="closeSoldDetailBtn">Ẩn</button>
+      </div>
+      <div id="soldItemsList"></div>
+    </div>
+
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap;">
-      <strong style="font-size:15px;">Danh sách đơn hàng</strong>
-      <input class="input" id="codeSearch" placeholder="Tìm mã đơn (VD: 1012-001)" style="max-width:220px;margin:0;" />
+      <strong style="font-size:15px;">Danh sách đơn mang về</strong>
+      <input class="input" id="codeSearch" placeholder="Tìm mã đơn (VD: 1012-001)" style="max-width:220px;" />
     </div>
     <div id="ordersList"></div>
   </div>
@@ -186,7 +235,7 @@
     <div class="order-card">
       <h3 style="margin:0 0 6px;">Quản lý ca làm việc (Tùy chọn)</h3>
       <p style="margin:0 0 12px;font-size:13px;color:var(--muted);">
-        Không bắt buộc mở ca trước khi bán. Dùng khi cần chốt két tiền mặt cuối ca.
+        Quán bán mang về có thể tạo đơn trực tiếp không cần mở ca trước. Dùng khi cần chốt két tiền mặt cuối ca.
       </p>
       <div id="shiftPanel"></div>
     </div>
@@ -203,16 +252,16 @@
   <div class="drawer-backdrop" id="cartDrawer">
     <div class="drawer">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <h3 style="margin:0;">Giỏ hàng hiện tại</h3>
+        <h3 style="margin:0;">Giỏ hàng mang về</h3>
         <button type="button" class="btn btn-outline btn-sm" id="closeCartBtn">Đóng</button>
       </div>
 
       <div id="cartItemsContainer"></div>
 
       <div style="margin-top:12px;">
-        <div style="font-size:13px;font-weight:700;">Ghi chú chung đơn hàng:</div>
+        <div style="font-size:13px;font-weight:700;">Ghi chú đơn (mặc định Mang đi):</div>
         <div class="chips" id="orderNoteChips"></div>
-        <input class="input" id="orderNoteInput" placeholder="Ghi chú thêm cho đơn (tùy chọn)..." />
+        <input class="input" id="orderNoteInput" value="Mang đi" placeholder="Ghi chú thêm cho đơn..." style="margin-top:8px;" />
       </div>
 
       <div style="margin-top:12px;">
@@ -245,12 +294,13 @@
     ];
 
     const ITEM_NOTES = ['Không hành', 'Không hành phi', 'Nhiều bánh', 'Ít mỡ', 'Thêm nước sốt', 'Không cay'];
-    const ORDER_NOTES = ['Mang đi', 'Ăn tại chỗ', 'Khách chờ', 'Giao sau'];
+    const ORDER_NOTES = ['Mang đi', 'Khách chờ', 'Giao sau'];
 
     let cart = [];
     let selectedPay = 'CASH_PAID';
     let orders = [];
     let cancelOpenOrderId = null;
+    let soldDetailOpen = false;
     let seqCounter = 0;
     let isSubmitting = false;
     let shift = { open: false, openingCash: 0, openedAt: null };
@@ -296,15 +346,28 @@
       `).join('');
     }
 
-    function addToCart(itemId, price) {
-      const dish = MENU.find(m => m.id === itemId);
-      if (!dish) return;
+    function addDishToCart(itemId, name, price) {
       const key = `${itemId}__${price}`;
-      const existing = cart.find(x => x.key === key);
+      const existing = cart.find(x => x.key === key && !x.customNote && x.notes.length === 0);
       if (existing) existing.qty += 1;
-      else cart.push({ key, itemId, name: dish.name, price, qty: 1, plus5Qty: 0, notes: [] });
+      else cart.push({ key, itemId, name, price, qty: 1, plus5Qty: 0, notes: [], customNote: '' });
       renderCartBar();
-      showToast(`+1 ${dish.name} (${fmt(price)})`);
+      showToast(`+1 ${name} (${fmt(price)})`);
+    }
+
+    function addCustomDish() {
+      const nameInp = document.getElementById('customNameInput');
+      const priceInp = document.getElementById('customPriceInput');
+      const name = (nameInp.value || '').trim();
+      let rawPrice = parseInt(priceInp.value || '0', 10);
+      if (!name) return showToast('Nhập tên món khác trước');
+      if (!rawPrice || rawPrice <= 0) return showToast('Nhập giá hợp lệ');
+      if (rawPrice < 1000) rawPrice = rawPrice * 1000;
+
+      const customId = 'custom_' + name.toLowerCase().replace(/\s+/g, '_');
+      addDishToCart(customId, name, rawPrice);
+      nameInp.value = '';
+      priceInp.value = '';
     }
 
     function calcCartTotal() {
@@ -346,6 +409,7 @@
                   <button type="button" class="chip ${x.notes.includes(n) ? 'selected' : ''}" data-note-idx="${idx}" data-note-pos="${nIdx}">${n}</button>
                 `).join('')}
               </div>
+              <input class="input" data-item-custom-note="${idx}" value="${x.customNote || ''}" placeholder="Ghi chú phát sinh riêng cho món này..." style="margin-top:8px;min-height:38px;" />
             </div>
           `;
         }).join('');
@@ -379,7 +443,7 @@
         code: makeOrderCode(),
         createdAt: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
         items: JSON.parse(JSON.stringify(cart)),
-        note: document.getElementById('orderNoteInput').value.trim(),
+        note: (document.getElementById('orderNoteInput').value || 'Mang đi').trim(),
         payType: selectedPay,
         status: 'NEW',
         total: calcCartTotal(),
@@ -389,7 +453,7 @@
 
       orders.unshift(order);
       cart = [];
-      document.getElementById('orderNoteInput').value = '';
+      document.getElementById('orderNoteInput').value = 'Mang đi';
       renderCartBar();
       document.getElementById('cartDrawer').classList.remove('open');
       showToast(`Đã tạo đơn ${order.code}`);
@@ -398,6 +462,53 @@
         isSubmitting = false;
         btn.disabled = false;
       }, 300);
+    }
+
+    function getSoldBreakdown(validOrders) {
+      const map = new Map();
+      let totalDishQty = 0;
+      let totalPlus5Qty = 0;
+
+      for (const o of validOrders) {
+        for (const item of o.items) {
+          totalDishQty += Number(item.qty || 0);
+          totalPlus5Qty += Number(item.plus5Qty || 0);
+          const k = `${item.name}__${item.price}`;
+          const cur = map.get(k) || { name: item.name, price: item.price, qty: 0, plus5Qty: 0, amount: 0 };
+          cur.qty += Number(item.qty || 0);
+          cur.plus5Qty += Number(item.plus5Qty || 0);
+          cur.amount += Number(item.price || 0) * Number(item.qty || 0) + Number(item.plus5Qty || 0) * 5000;
+          map.set(k, cur);
+        }
+      }
+
+      const rows = Array.from(map.values()).sort((a, b) => b.qty - a.qty);
+      return { totalDishQty, totalPlus5Qty, rows };
+    }
+
+    function renderSoldItemsDetail(soldData) {
+      const box = document.getElementById('soldItemsDetail');
+      const list = document.getElementById('soldItemsList');
+      box.classList.toggle('open', soldDetailOpen);
+      if (!soldDetailOpen) return;
+
+      if (!soldData.rows.length) {
+        list.innerHTML = `<div style="color:var(--muted);font-size:13px;">Chưa có món nào được bán.</div>`;
+        return;
+      }
+
+      list.innerHTML = soldData.rows.map(r => `
+        <div class="detail-row">
+          <div>
+            <strong>${r.name}</strong> <span style="color:var(--muted);">(${fmt(r.price)})</span>
+            ${r.plus5Qty > 0 ? `<span style="color:var(--accent);font-weight:700;"> • +5: ${r.plus5Qty}</span>` : ''}
+          </div>
+          <div style="text-align:right;">
+            <strong style="color:var(--primary);">SL: ${r.qty}</strong>
+            <div style="font-size:12px;color:var(--muted);">${fmt(r.amount)}</div>
+          </div>
+        </div>
+      `).join('');
     }
 
     function renderOrdersTab() {
@@ -410,14 +521,21 @@
       const transferSales = validOrders
         .filter(o => o.payType === 'TRANSFER_PAID')
         .reduce((s, o) => s + (o.total - (o.refund || 0)), 0);
-      const cancelledCount = orders.filter(o => o.status === 'CANCELLED').length;
+      const soldData = getSoldBreakdown(validOrders);
 
       document.getElementById('statsGrid').innerHTML = `
         <div class="stat-card"><div class="stat-title">Doanh thu thực thu</div><div class="stat-num" style="color:var(--primary);">${fmt(netRevenue)}</div></div>
+        <button type="button" class="stat-card clickable" id="toggleSoldDetailBtn">
+          <div class="stat-title">Tổng SL món bán</div>
+          <div class="stat-num" style="color:var(--blue);">${soldData.totalDishQty} món</div>
+          <div class="stat-sub">Bấm xem chi tiết (${soldData.totalPlus5Qty} lần +5)</div>
+        </button>
         <div class="stat-card"><div class="stat-title">Tiền mặt</div><div class="stat-num">${fmt(cashSales)}</div></div>
         <div class="stat-card"><div class="stat-title">Chuyển khoản</div><div class="stat-num">${fmt(transferSales)}</div></div>
-        <div class="stat-card"><div class="stat-title">Đơn hủy / Tổng đơn</div><div class="stat-num">${cancelledCount} / ${orders.length}</div></div>
+        <div class="stat-card"><div class="stat-title">Tổng đơn / Hủy</div><div class="stat-num">${orders.length} / ${orders.filter(o => o.status === 'CANCELLED').length}</div></div>
       `;
+
+      renderSoldItemsDetail(soldData);
 
       const list = orders.filter(o => !q || o.code.toLowerCase().includes(q));
       const box = document.getElementById('ordersList');
@@ -454,11 +572,14 @@
               <strong style="font-size:16px;">${fmt(o.total)}</strong>
             </div>
             <div style="margin-top:8px;font-size:13px;">
-              ${o.items.map(i => `
-                <div>• ${i.qty}x <strong>${i.name}</strong> (${fmt(i.price)})
-                ${i.plus5Qty ? `<span style="color:var(--accent);">[+${i.plus5Qty}x (+5)]</span>` : ''}
-                ${i.notes.length ? `<span style="color:var(--muted);">— ${i.notes.join(', ')}</span>` : ''}</div>
-              `).join('')}
+              ${o.items.map(i => {
+                const allNotes = [...(i.notes || []), ...(i.customNote ? [i.customNote] : [])];
+                return `
+                  <div>• ${i.qty}x <strong>${i.name}</strong> (${fmt(i.price)})
+                  ${i.plus5Qty ? `<span style="color:var(--accent);">[+${i.plus5Qty}x (+5)]</span>` : ''}
+                  ${allNotes.length ? `<span style="color:var(--muted);">— ${allNotes.join(', ')}</span>` : ''}</div>
+                `;
+              }).join('')}
               ${o.note ? `<div style="margin-top:4px;color:#1e40af;"><strong>Ghi chú đơn:</strong> ${o.note}</div>` : ''}
               ${o.cancelReason ? `<div style="margin-top:4px;color:var(--danger);"><strong>Lý do hủy:</strong> ${o.cancelReason}</div>` : ''}
             </div>
@@ -466,10 +587,9 @@
               <div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap;">
                 <button type="button" class="btn btn-outline btn-sm" data-order-id="${o.id}" data-act="PREPARING">Đang làm</button>
                 <button type="button" class="btn btn-outline btn-sm" data-order-id="${o.id}" data-act="COMPLETED">Hoàn thành</button>
-                ${o.payType === 'UNPAID' ? `
-                  <button type="button" class="btn btn-primary btn-sm" data-order-id="${o.id}" data-act="PAY_CASH">Thu tiền mặt</button>
-                  <button type="button" class="btn btn-primary btn-sm" data-order-id="${o.id}" data-act="PAY_TRANSFER">Thu CK</button>
-                ` : `<button type="button" class="btn btn-outline btn-sm" data-order-id="${o.id}" data-act="REFUNDED">Hoàn tiền</button>`}
+                <button type="button" class="btn btn-outline btn-sm ${o.payType === 'CASH_PAID' ? 'active-pay' : ''}" data-order-id="${o.id}" data-act="PAY_CASH">Tiền mặt</button>
+                <button type="button" class="btn btn-outline btn-sm ${o.payType === 'TRANSFER_PAID' ? 'active-pay' : ''}" data-order-id="${o.id}" data-act="PAY_TRANSFER">Chuyển khoản</button>
+                <button type="button" class="btn btn-outline btn-sm" data-order-id="${o.id}" data-act="REFUNDED">Hoàn tiền</button>
                 <button type="button" class="btn btn-danger btn-sm" data-order-id="${o.id}" data-act="TOGGLE_CANCEL">Hủy đơn</button>
               </div>
               <div class="cancel-box ${isCancelOpen ? 'open' : ''}">
@@ -491,7 +611,7 @@
       if (!shift.open) {
         panel.innerHTML = `
           <label style="font-size:13px;font-weight:700;">Tiền đầu ca (VNĐ - có thể để 0):</label>
-          <input class="input" id="openingCashInput" type="number" value="0" step="5000" />
+          <input class="input" id="openingCashInput" type="number" value="0" step="5000" style="margin-top:6px;" />
           <button type="button" class="btn btn-primary" id="openShiftBtn" style="margin-top:10px;">Mở ca</button>
         `;
       } else {
@@ -510,14 +630,13 @@
             <div>Tiền mặt dự kiến cuối ca: <strong style="color:var(--primary);">${fmt(expectedCash)}</strong></div>
           </div>
           <label style="display:block;margin-top:10px;font-size:13px;font-weight:700;">Tiền mặt thực tế kiểm đếm:</label>
-          <input class="input" id="actualCashInput" data-expected="${expectedCash}" type="number" value="${expectedCash}" step="5000" />
+          <input class="input" id="actualCashInput" data-expected="${expectedCash}" type="number" value="${expectedCash}" step="5000" style="margin-top:6px;" />
           <div id="diffText" style="margin-top:8px;font-weight:800;color:var(--primary);">Chênh lệch: 0đ</div>
           <button type="button" class="btn btn-danger" id="closeShiftBtn" data-expected="${expectedCash}" style="margin-top:10px;">Chốt & Đóng ca</button>
         `;
       }
     }
 
-    // Event delegation toàn cục - ổn định trên mọi trình duyệt điện thoại
     document.addEventListener('click', (e) => {
       const target = e.target.closest('button, .drawer-backdrop');
       if (!target) return;
@@ -530,6 +649,10 @@
         switchTab(target.dataset.tab);
         return;
       }
+      if (target.id === 'addCustomDishBtn') {
+        addCustomDish();
+        return;
+      }
       if (target.id === 'openCartBtn') {
         renderCartDrawer();
         document.getElementById('cartDrawer').classList.add('open');
@@ -540,7 +663,8 @@
         return;
       }
       if (target.dataset.addItem) {
-        addToCart(target.dataset.addItem, Number(target.dataset.price));
+        const dish = MENU.find(m => m.id === target.dataset.addItem);
+        if (dish) addDishToCart(dish.id, dish.name, Number(target.dataset.price));
         return;
       }
       if (target.dataset.qtyIdx !== undefined) {
@@ -582,14 +706,24 @@
         submitOrder();
         return;
       }
+      if (target.id === 'toggleSoldDetailBtn') {
+        soldDetailOpen = !soldDetailOpen;
+        renderOrdersTab();
+        return;
+      }
+      if (target.id === 'closeSoldDetailBtn') {
+        soldDetailOpen = false;
+        renderOrdersTab();
+        return;
+      }
       if (target.dataset.orderId && target.dataset.act) {
         const o = orders.find(x => x.id === target.dataset.orderId);
         if (!o) return;
         const act = target.dataset.act;
         if (act === 'PREPARING') o.status = 'PREPARING';
         else if (act === 'COMPLETED') o.status = 'COMPLETED';
-        else if (act === 'PAY_CASH') o.payType = 'CASH_PAID';
-        else if (act === 'PAY_TRANSFER') o.payType = 'TRANSFER_PAID';
+        else if (act === 'PAY_CASH') { o.payType = 'CASH_PAID'; if (o.status === 'REFUNDED') { o.status = 'COMPLETED'; o.refund = 0; } }
+        else if (act === 'PAY_TRANSFER') { o.payType = 'TRANSFER_PAID'; if (o.status === 'REFUNDED') { o.status = 'COMPLETED'; o.refund = 0; } }
         else if (act === 'REFUNDED') { o.refund = o.total; o.status = 'REFUNDED'; }
         else if (act === 'TOGGLE_CANCEL') cancelOpenOrderId = cancelOpenOrderId === o.id ? null : o.id;
         else if (act === 'CONFIRM_CANCEL') {
@@ -622,7 +756,10 @@
     document.addEventListener('input', (e) => {
       if (e.target.id === 'searchInput') renderMenu();
       else if (e.target.id === 'codeSearch') renderOrdersTab();
-      else if (e.target.id === 'actualCashInput') {
+      else if (e.target.dataset.itemCustomNote !== undefined) {
+        const idx = Number(e.target.dataset.itemCustomNote);
+        if (cart[idx]) cart[idx].customNote = e.target.value;
+      } else if (e.target.id === 'actualCashInput') {
         const expected = Number(e.target.dataset.expected || 0);
         const actual = parseInt(e.target.value || '0', 10) || 0;
         const diff = actual - expected;
