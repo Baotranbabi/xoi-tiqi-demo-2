@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Demo POS Quán Xôi - Mobile</title>
+  <style>
+    :root {
+      --bg: #f3f4f6;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --primary: #15803d;
+      --accent: #ea580c;
+      --accent-soft: #fff7ed;
+      --border: #e5e7eb;
+      --danger: #dc2626;
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 96px;
+    }
+    .topbar {
+      position: sticky; top: 0; z-index: 20;
+      background: #111827; color: #fff;
+      padding: 12px 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 12px; font-weight: 700;
+      background: rgba(34,197,94,0.2); color: #86efac;
+      padding: 4px 10px; border-radius: 999px;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; }
+    .tabs {
+      display: flex; background: #fff; border-bottom: 1px solid var(--border);
+      position: sticky; top: 48px; z-index: 15;
+    }
+    .tab-btn {
+      flex: 1; min-height: 46px; padding: 10px 6px; border: 0; background: transparent;
+      font-weight: 800; font-size: 13px; color: var(--muted); cursor: pointer;
+      border-bottom: 3px solid transparent;
+    }
+    .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+    .container { max-width: 980px; margin: 0 auto; padding: 12px; }
+    .menu-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    @media (min-width: 768px) { .menu-grid { grid-template-columns: repeat(3, 1fr); } }
+
+    .dish-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+    }
+    .dish-name { font-size: 16px; font-weight: 800; margin: 0; }
+    .dish-cat { font-size: 11px; color: var(--muted); font-weight: 700; }
+    .price-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .price-btn {
+      min-height: 40px; min-width: 52px;
+      border: 1.5px solid #cbd5e1; background: #f9fafb; color: var(--text);
+      border-radius: 10px; padding: 8px 10px; font-weight: 800; font-size: 14px;
+      cursor: pointer;
+    }
+    .price-btn:active { background: #dcfce7; border-color: var(--primary); }
+
+    .bottom-bar {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 25;
+      background: #fff; border-top: 1px solid var(--border);
+      padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      box-shadow: 0 -4px 16px rgba(0,0,0,0.08);
+    }
+    .total-label { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .total-val { font-size: 20px; font-weight: 900; color: var(--primary); }
+    .btn {
+      min-height: 42px; border: 0; border-radius: 12px; padding: 10px 14px;
+      font-weight: 800; font-size: 14px; cursor: pointer;
+    }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-outline { background: #fff; border: 1px solid #cbd5e1; color: var(--text); }
+    .btn-danger { background: #fee2e2; color: var(--danger); }
+    .btn-sm { min-height: 36px; padding: 6px 10px; font-size: 12px; border-radius: 9px; }
+
+    .drawer-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 40;
+      display: none; align-items: flex-end; justify-content: center;
+    }
+    .drawer-backdrop.open { display: flex; }
+    .drawer {
+      background: #fff; width: 100%; max-width: 640px; max-height: 88vh;
+      border-radius: 20px 20px 0 0; padding: 16px; overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .cart-item {
+      border: 1px solid var(--border); border-radius: 12px; padding: 10px;
+      margin-bottom: 10px; background: #fafafa;
+    }
+    .cart-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .qty-controls { display: flex; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+    .qty-btn {
+      width: 38px; height: 38px; border-radius: 10px; border: 1px solid #cbd5e1;
+      background: #fff; font-weight: 900; font-size: 18px; cursor: pointer;
+    }
+    .plus5-btn {
+      height: 38px; padding: 0 12px; border-radius: 10px;
+      border: 1px solid #fdba74; background: var(--accent-soft); color: var(--accent);
+      font-weight: 900; font-size: 14px; cursor: pointer;
+    }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .chip {
+      min-height: 36px; border: 1px solid #cbd5e1; background: #fff; color: var(--text);
+      padding: 6px 11px; border-radius: 999px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .chip.selected { background: #111827; color: #fff; border-color: #111827; }
+    .input {
+      width: 100%; min-height: 42px; padding: 10px 12px; border: 1px solid #cbd5e1;
+      border-radius: 10px; font-size: 14px; margin-top: 8px; background: #fff;
+    }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
+    @media (min-width: 768px) { .stats-grid { grid-template-columns: repeat(4, 1fr); } }
+    .stat-card { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+    .stat-title { font-size: 12px; color: var(--muted); }
+    .stat-num { font-size: 18px; font-weight: 900; margin-top: 4px; }
+
+    .order-card { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; }
+    .b-green { background: #dcfce7; color: #166534; }
+    .b-yellow { background: #fef3c7; color: #92400e; }
+    .b-red { background: #fee2e2; color: #991b1b; }
+    .b-blue { background: #dbeafe; color: #1e40af; }
+
+    .cancel-box {
+      margin-top: 10px; padding: 10px; border-radius: 10px;
+      background: #fef2f2; border: 1px solid #fecaca; display: none;
+    }
+    .cancel-box.open { display: block; }
+
+    .toast {
+      position: fixed; top: 98px; left: 50%; transform: translateX(-50%);
+      background: #111827; color: #fff; padding: 10px 16px; border-radius: 10px;
+      font-size: 13px; font-weight: 700; z-index: 60; display: none; white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div><strong>QUÁN XÔI POS</strong> <span style="font-size:12px;color:#9ca3af;">• Mobile</span></div>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <span id="shiftBadge" style="font-size:12px;color:#fbbf24;font-weight:700;">Chưa mở ca</span>
+      <span class="status-pill"><span class="dot"></span> Online</span>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button type="button" class="tab-btn active" id="tabOrderBtn" data-tab="order">1. Order</button>
+    <button type="button" class="tab-btn" id="tabOrdersBtn" data-tab="orders">2. Đơn & DT</button>
+    <button type="button" class="tab-btn" id="tabShiftBtn" data-tab="shift">3. Ca</button>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <div id="view-order" class="container">
+    <input class="input" id="searchInput" placeholder="Tìm nhanh món (xôi mặn, bánh ướt, bún...)" style="margin-top:0;margin-bottom:10px;" />
+    <div class="menu-grid" id="menuGrid"></div>
+  </div>
+
+  <div id="view-orders" class="container" style="display:none;">
+    <div class="stats-grid" id="statsGrid"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap;">
+      <strong style="font-size:15px;">Danh sách đơn hàng</strong>
+      <input class="input" id="codeSearch" placeholder="Tìm mã đơn (VD: 1012-001)" style="max-width:220px;margin:0;" />
+    </div>
+    <div id="ordersList"></div>
+  </div>
+
+  <div id="view-shift" class="container" style="display:none;">
+    <div class="order-card">
+      <h3 style="margin:0 0 6px;">Quản lý ca làm việc (Tùy chọn)</h3>
+      <p style="margin:0 0 12px;font-size:13px;color:var(--muted);">
+        Không bắt buộc mở ca trước khi bán. Dùng khi cần chốt két tiền mặt cuối ca.
+      </p>
+      <div id="shiftPanel"></div>
+    </div>
+  </div>
+
+  <div class="bottom-bar">
+    <div>
+      <div class="total-label" id="cartCountText">0 món</div>
+      <div class="total-val" id="cartTotalText">0đ</div>
+    </div>
+    <button type="button" class="btn btn-primary" id="openCartBtn">XEM GIỎ & TẠO ĐƠN</button>
+  </div>
+
+  <div class="drawer-backdrop" id="cartDrawer">
+    <div class="drawer">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 style="margin:0;">Giỏ hàng hiện tại</h3>
+        <button type="button" class="btn btn-outline btn-sm" id="closeCartBtn">Đóng</button>
+      </div>
+
+      <div id="cartItemsContainer"></div>
+
+      <div style="margin-top:12px;">
+        <div style="font-size:13px;font-weight:700;">Ghi chú chung đơn hàng:</div>
+        <div class="chips" id="orderNoteChips"></div>
+        <input class="input" id="orderNoteInput" placeholder="Ghi chú thêm cho đơn (tùy chọn)..." />
+      </div>
+
+      <div style="margin-top:12px;">
+        <div style="font-size:13px;font-weight:700;">Hình thức thanh toán:</div>
+        <div class="chips" id="payMethodChips">
+          <button type="button" class="chip selected" data-pay="CASH_PAID">Tiền mặt (Đã thu)</button>
+          <button type="button" class="chip" data-pay="TRANSFER_PAID">Chuyển khoản (Đã thu)</button>
+          <button type="button" class="chip" data-pay="UNPAID">Chưa thanh toán</button>
+        </div>
+      </div>
+
+      <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <div style="font-size:12px;color:var(--muted);">Tổng thanh toán</div>
+          <div style="font-size:22px;font-weight:900;color:var(--primary);" id="drawerTotalText">0đ</div>
+        </div>
+        <button type="button" class="btn btn-primary" id="createOrderBtn">TẠO ĐƠN NGAY</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const MENU = [
+      { id: 'xoi-ngot', name: 'Xôi ngọt', cat: 'Xôi', prices: [15000, 20000] },
+      { id: 'xoi-xeo', name: 'Xôi xéo', cat: 'Xôi', prices: [15000, 20000] },
+      { id: 'xoi-man', name: 'Xôi mặn', cat: 'Xôi', prices: [15000, 20000, 25000, 30000, 35000] },
+      { id: 'banh-sung', name: 'Bánh sùng', cat: 'Bánh', prices: [25000, 30000] },
+      { id: 'banh-uot', name: 'Bánh ướt', cat: 'Bánh', prices: [25000, 30000] },
+      { id: 'bun-thit-nuong', name: 'Bún thịt nướng', cat: 'Bún', prices: [25000, 30000] },
+    ];
+
+    const ITEM_NOTES = ['Không hành', 'Không hành phi', 'Nhiều bánh', 'Ít mỡ', 'Thêm nước sốt', 'Không cay'];
+    const ORDER_NOTES = ['Mang đi', 'Ăn tại chỗ', 'Khách chờ', 'Giao sau'];
+
+    let cart = [];
+    let selectedPay = 'CASH_PAID';
+    let orders = [];
+    let cancelOpenOrderId = null;
+    let seqCounter = 0;
+    let isSubmitting = false;
+    let shift = { open: false, openingCash: 0, openedAt: null };
+
+    const fmt = (n) => Number(n || 0).toLocaleString('vi-VN') + 'đ';
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(window._t);
+      window._t = setTimeout(() => { el.style.display = 'none'; }, 1800);
+    }
+
+    function switchTab(tab) {
+      ['order', 'orders', 'shift'].forEach(t => {
+        document.getElementById('view-' + t).style.display = t === tab ? 'block' : 'none';
+        document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1) + 'Btn')
+          .classList.toggle('active', t === tab);
+      });
+      if (tab === 'orders') renderOrdersTab();
+      if (tab === 'shift') renderShiftTab();
+    }
+
+    function renderMenu() {
+      const q = (document.getElementById('searchInput').value || '').toLowerCase().trim();
+      const grid = document.getElementById('menuGrid');
+      const filtered = MENU.filter(m => !q || m.name.toLowerCase().includes(q) || m.cat.toLowerCase().includes(q));
+      grid.innerHTML = filtered.map(m => `
+        <div class="dish-card">
+          <div>
+            <div class="dish-cat">${m.cat}</div>
+            <h3 class="dish-name">${m.name}</h3>
+          </div>
+          <div class="price-pills">
+            ${m.prices.map(p => `
+              <button type="button" class="price-btn" data-add-item="${m.id}" data-price="${p}">
+                ${p / 1000}k
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function addToCart(itemId, price) {
+      const dish = MENU.find(m => m.id === itemId);
+      if (!dish) return;
+      const key = `${itemId}__${price}`;
+      const existing = cart.find(x => x.key === key);
+      if (existing) existing.qty += 1;
+      else cart.push({ key, itemId, name: dish.name, price, qty: 1, plus5Qty: 0, notes: [] });
+      renderCartBar();
+      showToast(`+1 ${dish.name} (${fmt(price)})`);
+    }
+
+    function calcCartTotal() {
+      return cart.reduce((sum, x) => sum + x.price * x.qty + x.plus5Qty * 5000, 0);
+    }
+
+    function renderCartBar() {
+      const count = cart.reduce((s, x) => s + x.qty, 0);
+      document.getElementById('cartCountText').textContent = `${count} món (${cart.length} dòng)`;
+      document.getElementById('cartTotalText').textContent = fmt(calcCartTotal());
+      document.getElementById('drawerTotalText').textContent = fmt(calcCartTotal());
+    }
+
+    function renderCartDrawer() {
+      const box = document.getElementById('cartItemsContainer');
+      if (!cart.length) {
+        box.innerHTML = `<p style="color:var(--muted);text-align:center;padding:18px 0;">Chưa có món nào trong giỏ.</p>`;
+      } else {
+        box.innerHTML = cart.map((x, idx) => {
+          const lineTotal = x.price * x.qty + x.plus5Qty * 5000;
+          return `
+            <div class="cart-item">
+              <div class="cart-top">
+                <div>
+                  <strong>${x.name}</strong> <span style="font-size:13px;color:var(--muted);">(${fmt(x.price)})</span>
+                  ${x.plus5Qty > 0 ? `<div style="font-size:12px;color:var(--accent);font-weight:800;">+5: ${x.plus5Qty} phần (${fmt(x.plus5Qty * 5000)})</div>` : ''}
+                </div>
+                <strong>${fmt(lineTotal)}</strong>
+              </div>
+              <div class="qty-controls">
+                <button type="button" class="qty-btn" data-qty-idx="${idx}" data-delta="-1">-</button>
+                <strong style="min-width:24px;text-align:center;">${x.qty}</strong>
+                <button type="button" class="qty-btn" data-qty-idx="${idx}" data-delta="1">+</button>
+                <button type="button" class="plus5-btn" data-plus5-idx="${idx}" data-delta="1">+5</button>
+                ${x.plus5Qty > 0 ? `<button type="button" class="btn btn-outline btn-sm" data-plus5-idx="${idx}" data-delta="-1">-5</button>` : ''}
+              </div>
+              <div class="chips">
+                ${ITEM_NOTES.map((n, nIdx) => `
+                  <button type="button" class="chip ${x.notes.includes(n) ? 'selected' : ''}" data-note-idx="${idx}" data-note-pos="${nIdx}">${n}</button>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const noteChips = document.getElementById('orderNoteChips');
+      const curOrderNote = document.getElementById('orderNoteInput').value;
+      noteChips.innerHTML = ORDER_NOTES.map((n, nIdx) => `
+        <button type="button" class="chip ${curOrderNote === n ? 'selected' : ''}" data-order-note-pos="${nIdx}">${n}</button>
+      `).join('');
+      renderCartBar();
+    }
+
+    function makeOrderCode() {
+      seqCounter += 1;
+      const now = new Date();
+      const dd = String(now.getDate()).padStart(2, '0');
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      return `${dd}${mm}-${String(seqCounter).padStart(3, '0')}`;
+    }
+
+    function submitOrder() {
+      if (isSubmitting) return;
+      if (!cart.length) return showToast('Vui lòng chọn ít nhất 1 món');
+      isSubmitting = true;
+      const btn = document.getElementById('createOrderBtn');
+      btn.disabled = true;
+
+      const order = {
+        id: String(Date.now()) + '_' + seqCounter,
+        code: makeOrderCode(),
+        createdAt: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
+        items: JSON.parse(JSON.stringify(cart)),
+        note: document.getElementById('orderNoteInput').value.trim(),
+        payType: selectedPay,
+        status: 'NEW',
+        total: calcCartTotal(),
+        refund: 0,
+        cancelReason: ''
+      };
+
+      orders.unshift(order);
+      cart = [];
+      document.getElementById('orderNoteInput').value = '';
+      renderCartBar();
+      document.getElementById('cartDrawer').classList.remove('open');
+      showToast(`Đã tạo đơn ${order.code}`);
+
+      setTimeout(() => {
+        isSubmitting = false;
+        btn.disabled = false;
+      }, 300);
+    }
+
+    function renderOrdersTab() {
+      const q = (document.getElementById('codeSearch').value || '').toLowerCase().trim();
+      const validOrders = orders.filter(o => o.status !== 'CANCELLED');
+      const netRevenue = validOrders.reduce((s, o) => s + (o.total - (o.refund || 0)), 0);
+      const cashSales = validOrders
+        .filter(o => o.payType === 'CASH_PAID')
+        .reduce((s, o) => s + (o.total - (o.refund || 0)), 0);
+      const transferSales = validOrders
+        .filter(o => o.payType === 'TRANSFER_PAID')
+        .reduce((s, o) => s + (o.total - (o.refund || 0)), 0);
+      const cancelledCount = orders.filter(o => o.status === 'CANCELLED').length;
+
+      document.getElementById('statsGrid').innerHTML = `
+        <div class="stat-card"><div class="stat-title">Doanh thu thực thu</div><div class="stat-num" style="color:var(--primary);">${fmt(netRevenue)}</div></div>
+        <div class="stat-card"><div class="stat-title">Tiền mặt</div><div class="stat-num">${fmt(cashSales)}</div></div>
+        <div class="stat-card"><div class="stat-title">Chuyển khoản</div><div class="stat-num">${fmt(transferSales)}</div></div>
+        <div class="stat-card"><div class="stat-title">Đơn hủy / Tổng đơn</div><div class="stat-num">${cancelledCount} / ${orders.length}</div></div>
+      `;
+
+      const list = orders.filter(o => !q || o.code.toLowerCase().includes(q));
+      const box = document.getElementById('ordersList');
+      if (!list.length) {
+        box.innerHTML = `<p style="color:var(--muted);">Chưa có đơn hàng nào.</p>`;
+        return;
+      }
+
+      const statusLabel = {
+        NEW: ['Mới tạo', 'b-yellow'],
+        PREPARING: ['Đang chuẩn bị', 'b-blue'],
+        COMPLETED: ['Đã hoàn thành', 'b-green'],
+        CANCELLED: ['Đã hủy', 'b-red'],
+        REFUNDED: ['Đã hoàn tiền', 'b-red'],
+      };
+      const payLabel = {
+        CASH_PAID: 'Tiền mặt',
+        TRANSFER_PAID: 'Chuyển khoản',
+        UNPAID: 'Chưa thanh toán'
+      };
+
+      box.innerHTML = list.map(o => {
+        const [stText, stCls] = statusLabel[o.status] || [o.status, 'b-blue'];
+        const isCancelOpen = cancelOpenOrderId === o.id;
+        return `
+          <div class="order-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <div>
+                <strong style="font-size:16px;">#${o.code}</strong>
+                <span style="font-size:12px;color:var(--muted);">• ${o.createdAt}</span>
+                <span class="badge ${stCls}">${stText}</span>
+                <span class="badge b-blue">${payLabel[o.payType]}</span>
+              </div>
+              <strong style="font-size:16px;">${fmt(o.total)}</strong>
+            </div>
+            <div style="margin-top:8px;font-size:13px;">
+              ${o.items.map(i => `
+                <div>• ${i.qty}x <strong>${i.name}</strong> (${fmt(i.price)})
+                ${i.plus5Qty ? `<span style="color:var(--accent);">[+${i.plus5Qty}x (+5)]</span>` : ''}
+                ${i.notes.length ? `<span style="color:var(--muted);">— ${i.notes.join(', ')}</span>` : ''}</div>
+              `).join('')}
+              ${o.note ? `<div style="margin-top:4px;color:#1e40af;"><strong>Ghi chú đơn:</strong> ${o.note}</div>` : ''}
+              ${o.cancelReason ? `<div style="margin-top:4px;color:var(--danger);"><strong>Lý do hủy:</strong> ${o.cancelReason}</div>` : ''}
+            </div>
+            ${o.status !== 'CANCELLED' ? `
+              <div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap;">
+                <button type="button" class="btn btn-outline btn-sm" data-order-id="${o.id}" data-act="PREPARING">Đang làm</button>
+                <button type="button" class="btn btn-outline btn-sm" data-order-id="${o.id}" data-act="COMPLETED">Hoàn thành</button>
+                ${o.payType === 'UNPAID' ? `
+                  <button type="button" class="btn btn-primary btn-sm" data-order-id="${o.id}" data-act="PAY_CASH">Thu tiền mặt</button>
+                  <button type="button" class="btn btn-primary btn-sm" data-order-id="${o.id}" data-act="PAY_TRANSFER">Thu CK</button>
+                ` : `<button type="button" class="btn btn-outline btn-sm" data-order-id="${o.id}" data-act="REFUNDED">Hoàn tiền</button>`}
+                <button type="button" class="btn btn-danger btn-sm" data-order-id="${o.id}" data-act="TOGGLE_CANCEL">Hủy đơn</button>
+              </div>
+              <div class="cancel-box ${isCancelOpen ? 'open' : ''}">
+                <div style="font-size:12px;font-weight:700;color:var(--danger);">Lý do hủy đơn #${o.code}:</div>
+                <input class="input" id="cancelReason_${o.id}" value="Khách đổi ý" style="margin-top:6px;" />
+                <div style="display:flex;gap:8px;margin-top:8px;">
+                  <button type="button" class="btn btn-danger btn-sm" data-order-id="${o.id}" data-act="CONFIRM_CANCEL">Xác nhận hủy</button>
+                  <button type="button" class="btn btn-outline btn-sm" data-order-id="${o.id}" data-act="TOGGLE_CANCEL">Bỏ qua</button>
+                </div>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderShiftTab() {
+      const panel = document.getElementById('shiftPanel');
+      if (!shift.open) {
+        panel.innerHTML = `
+          <label style="font-size:13px;font-weight:700;">Tiền đầu ca (VNĐ - có thể để 0):</label>
+          <input class="input" id="openingCashInput" type="number" value="0" step="5000" />
+          <button type="button" class="btn btn-primary" id="openShiftBtn" style="margin-top:10px;">Mở ca</button>
+        `;
+      } else {
+        const cashSales = orders
+          .filter(o => o.status !== 'CANCELLED' && o.payType === 'CASH_PAID')
+          .reduce((s, o) => s + (o.total - (o.refund || 0)), 0);
+        const transferSales = orders
+          .filter(o => o.status !== 'CANCELLED' && o.payType === 'TRANSFER_PAID')
+          .reduce((s, o) => s + (o.total - (o.refund || 0)), 0);
+        const expectedCash = shift.openingCash + cashSales;
+        panel.innerHTML = `
+          <div style="font-size:14px;line-height:1.7;">
+            <div>Tiền đầu ca: <strong>${fmt(shift.openingCash)}</strong></div>
+            <div>Tiền mặt bán được: <strong>${fmt(cashSales)}</strong></div>
+            <div>Chuyển khoản bán được: <strong>${fmt(transferSales)}</strong></div>
+            <div>Tiền mặt dự kiến cuối ca: <strong style="color:var(--primary);">${fmt(expectedCash)}</strong></div>
+          </div>
+          <label style="display:block;margin-top:10px;font-size:13px;font-weight:700;">Tiền mặt thực tế kiểm đếm:</label>
+          <input class="input" id="actualCashInput" data-expected="${expectedCash}" type="number" value="${expectedCash}" step="5000" />
+          <div id="diffText" style="margin-top:8px;font-weight:800;color:var(--primary);">Chênh lệch: 0đ</div>
+          <button type="button" class="btn btn-danger" id="closeShiftBtn" data-expected="${expectedCash}" style="margin-top:10px;">Chốt & Đóng ca</button>
+        `;
+      }
+    }
+
+    // Event delegation toàn cục - ổn định trên mọi trình duyệt điện thoại
+    document.addEventListener('click', (e) => {
+      const target = e.target.closest('button, .drawer-backdrop');
+      if (!target) return;
+
+      if (target.id === 'cartDrawer') {
+        target.classList.remove('open');
+        return;
+      }
+      if (target.dataset.tab) {
+        switchTab(target.dataset.tab);
+        return;
+      }
+      if (target.id === 'openCartBtn') {
+        renderCartDrawer();
+        document.getElementById('cartDrawer').classList.add('open');
+        return;
+      }
+      if (target.id === 'closeCartBtn') {
+        document.getElementById('cartDrawer').classList.remove('open');
+        return;
+      }
+      if (target.dataset.addItem) {
+        addToCart(target.dataset.addItem, Number(target.dataset.price));
+        return;
+      }
+      if (target.dataset.qtyIdx !== undefined) {
+        const idx = Number(target.dataset.qtyIdx);
+        cart[idx].qty += Number(target.dataset.delta);
+        if (cart[idx].qty <= 0) cart.splice(idx, 1);
+        renderCartDrawer();
+        return;
+      }
+      if (target.dataset.plus5Idx !== undefined) {
+        const idx = Number(target.dataset.plus5Idx);
+        cart[idx].plus5Qty = Math.max(0, cart[idx].plus5Qty + Number(target.dataset.delta));
+        renderCartDrawer();
+        return;
+      }
+      if (target.dataset.noteIdx !== undefined) {
+        const idx = Number(target.dataset.noteIdx);
+        const note = ITEM_NOTES[Number(target.dataset.notePos)];
+        const pos = cart[idx].notes.indexOf(note);
+        if (pos >= 0) cart[idx].notes.splice(pos, 1);
+        else cart[idx].notes.push(note);
+        renderCartDrawer();
+        return;
+      }
+      if (target.dataset.orderNotePos !== undefined) {
+        const note = ORDER_NOTES[Number(target.dataset.orderNotePos)];
+        const inp = document.getElementById('orderNoteInput');
+        inp.value = inp.value === note ? '' : note;
+        renderCartDrawer();
+        return;
+      }
+      if (target.dataset.pay) {
+        selectedPay = target.dataset.pay;
+        document.querySelectorAll('#payMethodChips .chip').forEach(c => c.classList.remove('selected'));
+        target.classList.add('selected');
+        return;
+      }
+      if (target.id === 'createOrderBtn') {
+        submitOrder();
+        return;
+      }
+      if (target.dataset.orderId && target.dataset.act) {
+        const o = orders.find(x => x.id === target.dataset.orderId);
+        if (!o) return;
+        const act = target.dataset.act;
+        if (act === 'PREPARING') o.status = 'PREPARING';
+        else if (act === 'COMPLETED') o.status = 'COMPLETED';
+        else if (act === 'PAY_CASH') o.payType = 'CASH_PAID';
+        else if (act === 'PAY_TRANSFER') o.payType = 'TRANSFER_PAID';
+        else if (act === 'REFUNDED') { o.refund = o.total; o.status = 'REFUNDED'; }
+        else if (act === 'TOGGLE_CANCEL') cancelOpenOrderId = cancelOpenOrderId === o.id ? null : o.id;
+        else if (act === 'CONFIRM_CANCEL') {
+          const inp = document.getElementById('cancelReason_' + o.id);
+          o.cancelReason = (inp && inp.value.trim()) || 'Không ghi lý do';
+          o.status = 'CANCELLED';
+          cancelOpenOrderId = null;
+        }
+        renderOrdersTab();
+        return;
+      }
+      if (target.id === 'openShiftBtn') {
+        const val = parseInt(document.getElementById('openingCashInput').value || '0', 10) || 0;
+        shift = { open: true, openingCash: val, openedAt: new Date().toLocaleTimeString('vi-VN') };
+        document.getElementById('shiftBadge').textContent = 'Ca đang mở';
+        renderShiftTab();
+        showToast('Đã mở ca');
+        return;
+      }
+      if (target.id === 'closeShiftBtn') {
+        const expected = Number(target.dataset.expected || 0);
+        const actual = parseInt(document.getElementById('actualCashInput').value || '0', 10) || 0;
+        showToast(`Chốt ca: lệch ${fmt(actual - expected)}`);
+        shift.open = false;
+        document.getElementById('shiftBadge').textContent = 'Chưa mở ca';
+        renderShiftTab();
+      }
+    });
+
+    document.addEventListener('input', (e) => {
+      if (e.target.id === 'searchInput') renderMenu();
+      else if (e.target.id === 'codeSearch') renderOrdersTab();
+      else if (e.target.id === 'actualCashInput') {
+        const expected = Number(e.target.dataset.expected || 0);
+        const actual = parseInt(e.target.value || '0', 10) || 0;
+        const diff = actual - expected;
+        const el = document.getElementById('diffText');
+        el.textContent = `Chênh lệch: ${diff >= 0 ? '+' : ''}${fmt(diff)}`;
+        el.style.color = diff === 0 ? 'var(--primary)' : 'var(--danger)';
+      }
+    });
+
+    renderMenu();
+    renderCartBar();
+  </script>
+</body>
+</html>
